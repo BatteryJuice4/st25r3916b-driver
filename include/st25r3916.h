@@ -175,9 +175,11 @@ void st25r3916_field_off(st25r_t *d);
 
 /* Flags for st25r3916_transceive(). */
 enum {
-    ST25R_TX_CRC = 1u << 0,      /* append (and expect) the ISO 14443 CRC */
-    ST25R_TX_ANTICOL = 1u << 1,  /* this is a bit-oriented anticollision frame (sets antcl) */
+    ST25R_TX_CRC = 1u << 0,       /* append (and expect) the ISO 14443 CRC */
+    ST25R_TX_ANTICOL = 1u << 1,   /* this is a bit-oriented anticollision frame (sets antcl) */
     ST25R_TX_NO_PARITY = 1u << 2, /* raw: no parity generated/checked (e.g. MIFARE layers) */
+    ST25R_RX_NO_CRC = 1u << 3,    /* with ST25R_TX_CRC: the answer has no CRC to check (MIFARE
+                                     Classic's AUTH, answered by a bare 4-byte nonce) */
 };
 
 /* Send `tx_bits` bits from `tx` and receive the card's answer into `rx` (capacity
@@ -186,7 +188,9 @@ enum {
  * ST25R_ERR_*. The field must already be on.
  *
  * In the current protocol (d->tech): A and B as given (the chip adds and checks the CRC with
- * ST25R_TX_CRC; the answer keeps its 2 CRC bytes, as the chip leaves them in the FIFO;
+ * ST25R_TX_CRC, and checks none without it or with ST25R_RX_NO_CRC: the driver sets the AUX
+ * register's no_crc_rx to match; the answer keeps its 2 CRC bytes, as the chip leaves them
+ * in the FIFO;
  * an answer shorter than a byte, like a 4-bit ACK, comes back as 1 byte with *rx_bits < 8
  * even with ST25R_TX_CRC). F: whole bytes, without the LEN byte either way, always with
  * CRC, the answer again keeping its 2 CRC bytes. V: whole bytes; the driver codes the frame, adds the CRC

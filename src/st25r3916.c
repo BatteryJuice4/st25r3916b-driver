@@ -353,6 +353,11 @@ static int xfer(st25r_t *d, const uint8_t *tx, int tx_bits, unsigned flags, uint
         a_val |= ST25R_A_NO_TX_PAR | ST25R_A_NO_RX_PAR;
     }
     st25r3916_modify_reg(d, ST25R_REG_ISO14443A_NFC, a_mask, a_val);
+    /* The receiver checks a CRC unless no_crc_rx is set (DS13541, Auxiliary definition
+     * register): only when one was sent with the frame and the answer carries one. */
+    bool rx_crc = (flags & ST25R_TX_CRC) && !(flags & ST25R_RX_NO_CRC);
+    st25r3916_modify_reg(d, ST25R_REG_AUX, ST25R_AUXDEF_NO_CRC_RX,
+                         rx_crc ? 0 : ST25R_AUXDEF_NO_CRC_RX);
 
     st25r3916_write_reg(d, ST25R_REG_NUM_TX_BYTES1, ST25R_NTX1(nbytes));
     st25r3916_write_reg(d, ST25R_REG_NUM_TX_BYTES2, ST25R_NTX2(nbytes, nbits));
